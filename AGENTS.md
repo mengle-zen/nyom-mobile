@@ -36,6 +36,7 @@ pnpm lint
 - 백엔드 변경이 필요한 기능은 모바일 코드만 수정하고 완료 처리하지 않는다. 웹 저장소의 변경 필요성과 적용 여부를 명시한다.
 - 웹에서 가져온 `entities/post/{date-range,dedupe}.ts`, `entities/reaction/toggle.ts`, `features/board-nav/axis.ts`, `features/calendar/lib/month.ts`를 변경할 때는 웹에도 반영할지 판단한다.
 - 방 화면은 2026-10-27부터 멤버별 **시간 띠**다(`docs/superpowers/specs/2026-10-27-time-lanes-room-design.md`). 앱에서 끼니 칸(아침·점심·저녁·간식)을 없애 새 기록은 `meal_slot = null`, 태그(`meal_tag`)는 선택이다. 웹 쪽 `board.ts`는 모바일에서 지웠고 `deeplink`·`edit`도 웹과 갈라졌다. 웹은 맞추지 않으며 방 정원은 서버·앱 모두 4명이다.
+- 하루는 **먹은 날(`recorded_at`)**로 나눈다(2026-12-02). 앨범 사진은 최근 7일 안이면 찍은 날로 올라가서 올린 날(`created_at`)과 다를 수 있다(`docs/superpowers/specs/2026-12-02-past-photo-upload-design.md`). 날짜 범위 조회에 `created_at`을 쓰지 않는다.
 
 ## 반복해서 주의할 점
 

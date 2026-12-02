@@ -18,7 +18,7 @@ function item(key: string, kind: InboxItem['kind'], at: Date, extra: Partial<Inb
     actorId: 'a',
     groupId: 'g',
     createdAt: at.toISOString(),
-    postCreatedAt: null,
+    postRecordedAt: null,
     mealTag: null,
     emoji: null,
     content: null,

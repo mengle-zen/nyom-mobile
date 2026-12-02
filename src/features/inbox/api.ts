@@ -14,6 +14,7 @@ type PostRow = {
   image_url: string
   meal_tag: string | null
   created_at: string
+  recorded_at: string
 }
 
 const thumbOf = (post: Pick<PostRow, 'image_url'> | null): InboxThumb | null =>
@@ -33,7 +34,7 @@ export async function fetchInbox(userId: string, groupIds: string[], now: Date):
   const [posts, reactions, postReplies, messageReplies] = await Promise.all([
     supabase
       .from('posts')
-      .select('id, user_id, group_id, image_url, meal_tag, created_at')
+      .select('id, user_id, group_id, image_url, meal_tag, created_at, recorded_at')
       .in('group_id', groupIds)
       .neq('user_id', userId)
       .gte('created_at', since)
@@ -41,7 +42,7 @@ export async function fetchInbox(userId: string, groupIds: string[], now: Date):
       .limit(PER_KIND),
     supabase
       .from('reactions')
-      .select('emoji, user_id, created_at, post:posts!inner ( id, user_id, group_id, image_url, meal_tag, created_at )')
+      .select('emoji, user_id, created_at, post:posts!inner ( id, user_id, group_id, image_url, meal_tag, created_at, recorded_at )')
       .eq('post.user_id', userId)
       .neq('user_id', userId)
       .gte('created_at', since)
@@ -73,7 +74,7 @@ export async function fetchInbox(userId: string, groupIds: string[], now: Date):
     actorId: p.user_id,
     groupId: p.group_id,
     createdAt: p.created_at,
-    postCreatedAt: p.created_at,
+    postRecordedAt: p.recorded_at,
     mealTag: p.meal_tag,
     emoji: null,
     content: null,
@@ -88,7 +89,7 @@ export async function fetchInbox(userId: string, groupIds: string[], now: Date):
     actorId: r.user_id,
     groupId: r.post.group_id,
     createdAt: r.created_at,
-    postCreatedAt: r.post.created_at,
+    postRecordedAt: r.post.recorded_at,
     mealTag: r.post.meal_tag,
     emoji: r.emoji,
     content: null,
@@ -110,7 +111,7 @@ export async function fetchInbox(userId: string, groupIds: string[], now: Date):
     actorId: m.user_id,
     groupId: m.group_id,
     createdAt: m.created_at,
-    postCreatedAt: null,
+    postRecordedAt: null,
     mealTag: m.post?.meal_tag ?? null,
     emoji: null,
     content: m.content,

@@ -84,8 +84,8 @@ export default function InboxScreen() {
 
   const open = (item: InboxItem) => {
     if (item.kind === 'reply') router.push(chatHref(item.groupId))
-    else if (item.postCreatedAt)
-      router.push(boardHref(item.groupId, { date: localDayKey(new Date(item.postCreatedAt)) }))
+    else if (item.postRecordedAt)
+      router.push(boardHref(item.groupId, { date: localDayKey(new Date(item.postRecordedAt)) }))
   }
 
   const onRefresh = async () => {

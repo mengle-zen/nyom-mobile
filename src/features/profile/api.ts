@@ -58,7 +58,8 @@ export async function fetchMyPostsPage(
     .from('posts')
     .select('id, image_url, caption, created_at, recorded_at, meal_tag, batch_id')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false })
+    // 그리드는 먹은 날로 묶는다 — 지난 사진을 늦게 올려도 그날 칸에 들어가게 먹은 시각순으로 넘긴다.
+    .order('recorded_at', { ascending: false })
     .range(from, to)
 
   if (error) throw error

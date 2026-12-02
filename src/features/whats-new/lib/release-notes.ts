@@ -13,6 +13,7 @@ export type ReleaseNote = {
     | 'chatbubble-ellipses-outline'
     | 'grid-outline'
     | 'refresh-outline'
+    | 'calendar-outline'
   title: string
   body: string
 }
@@ -60,6 +61,16 @@ export const RELEASE_NOTES: { build: number; items: ReleaseNote[] }[] = [
         icon: 'refresh-outline',
         title: '올릴 때 사진 돌리기',
         body: '사진 왼쪽 아래 버튼을 누르면 90°씩 돌아가요.',
+      },
+    ],
+  },
+  {
+    build: 23,
+    items: [
+      {
+        icon: 'calendar-outline',
+        title: '지난 사진도 그날로',
+        body: '앨범에서 일주일 안에 찍은 사진을 고르면 찍은 날의 방에 올라가요. 친구에게 알림은 가지 않아요.',
       },
     ],
   },

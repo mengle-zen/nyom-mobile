@@ -54,7 +54,7 @@ export async function fetchPublicGroups(): Promise<PublicGroup[]> {
  * 필요한 두 컬럼만 그룹 전체에 대해 한 번에 받아 클라이언트에서 접는다.
  * 두 테이블 모두 "내가 속한 그룹"으로 RLS가 걸려 있어 별도 RPC가 필요 없다.
  *
- * 하루 경계는 보드와 같은 기준(`created_at`, 로컬 자정)을 쓴다 — 카드가 말하는
+ * 하루 경계는 보드와 같은 기준(먹은 날 `recorded_at`, 로컬 자정)을 쓴다 — 카드가 말하는
  * "오늘 2명"과 보드를 열었을 때 채워진 타일 수가 어긋나면 지표를 못 믿는다.
  */
 export async function fetchGroupStats(
@@ -70,8 +70,8 @@ export async function fetchGroupStats(
       .from('posts')
       .select('group_id, user_id')
       .in('group_id', groupIds)
-      .gte('created_at', start.toISOString())
-      .lt('created_at', end.toISOString()),
+      .gte('recorded_at', start.toISOString())
+      .lt('recorded_at', end.toISOString()),
   ])
 
   if (membersRes.error) throw membersRes.error

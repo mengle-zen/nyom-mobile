@@ -137,8 +137,8 @@ export function RoomChat({ groupId, userId, members, bottomInset }: Props) {
 
   const openPost = useCallback(
     (post: QuotedPost) => {
-      // 보드는 올린 날(created_at) 기준으로 묶는다.
-      router.push(boardHref(groupId, { date: localDayKey(new Date(post.created_at)), post: post.id }))
+      // 보드는 먹은 날(recorded_at) 기준으로 묶는다.
+      router.push(boardHref(groupId, { date: localDayKey(new Date(post.recorded_at)), post: post.id }))
     },
     [groupId],
   )

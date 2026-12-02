@@ -18,7 +18,14 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { hhmmFromDate, localDayKey, recordedAtOnSameDay } from '@/entities/post/date-range'
+import {
+  dateLabel,
+  hhmmFromDate,
+  localDayKey,
+  maxTimeForRecordedDay,
+  offsetFromDate,
+  recordedAtOnSameDay,
+} from '@/entities/post/date-range'
 import { createPostToGroups, deletePostBatch } from '@/entities/post/model'
 import { invalidateAfterPostEdit, useMyRecentTags } from '@/entities/post/queries'
 import { useMyGroups } from '@/entities/group'
@@ -75,6 +82,21 @@ type UploadParams = {
 }
 
 /** 선택창에서 카메라를 못 열었으면 안내로, 아니면(링크로 바로 들어옴 등) 고르는 화면으로 시작한다. */
+/** 지난 사진이면 그날 — 「어제」·「11월 28일 (금)」. 오늘 사진이면 null. */
+function pastDayLabel(date: Date): string | null {
+  const now = new Date()
+  const offset = offsetFromDate(date, now)
+  return offset > 0 ? dateLabel(offset, now) : null
+}
+
+/** 서버가 먹은 시각 범위로 거절했으면(밤새 둔 초안 등) 그 이유를, 아니면 기본 문구를. */
+function uploadErrorText(e: unknown, fallback: string): string {
+  const message = (e as { message?: unknown } | null)?.message
+  return typeof message === 'string' && message.includes('RECORDED_AT_TOO_OLD')
+    ? '일주일보다 오래된 사진은 그날로 올릴 수 없어요. 사진을 다시 골라 주세요.'
+    : fallback
+}
+
 function initialFallback(blocked: CameraBlocked | undefined): CaptureFallback {
   if (blocked === 'denied') return fallbackAfterCamera({ kind: 'denied', canAskAgain: true })
   if (blocked === 'settings') return fallbackAfterCamera({ kind: 'denied', canAskAgain: false })
@@ -354,7 +376,8 @@ export default function UploadScreen() {
     let list = drafts
     try {
       list = await stashCurrent()
-      // 업로드는 오늘·지금까지만(now-only). 고친 시각도 찍은 날의 시:분이고 지금을 넘지 않는다.
+      // 먹은 시각은 찍은 날의 시:분이고 지금을 넘지 않는다. 찍은 날이 최근 7일 안이면
+      // 그날 기록이 된다(captured-at.ts) — 날짜 자체는 여기서 바꾸지 않는다.
       const now = new Date()
       for (const d of list) {
         const final = d.baked ?? (await downscaleForUpload(d.shot))
@@ -386,9 +409,12 @@ export default function UploadScreen() {
         const rest = list.slice(sent.length)
         setDrafts(rest)
         setActive(0)
-        notifyError(e, `${sent.length}장은 올렸고 ${rest.length}장은 못 올렸어요. 다시 보내 주세요.`)
+        notifyError(
+          e,
+          uploadErrorText(e, `${sent.length}장은 올렸고 ${rest.length}장은 못 올렸어요. 다시 보내 주세요.`),
+        )
       } else {
-        notifyError(e, '업로드에 실패했어요. 잠시 후 다시 시도해 주세요.')
+        notifyError(e, uploadErrorText(e, '업로드에 실패했어요. 잠시 후 다시 시도해 주세요.'))
       }
       setUploading(false)
       return
@@ -402,7 +428,9 @@ export default function UploadScreen() {
     const destination =
       search.group && groupIds.includes(search.group) ? search.group : groupIds[0]
     // 방금 올린 사진이 보이게 그날 보드를 연다(보드가 가장 최근 사진으로 스크롤한다).
-    router.replace(boardHref(destination, { date: localDayKey(new Date()) }))
+    // 여러 날 사진을 섞어 올렸으면 가장 최근 날로 — 대개 오늘이다.
+    const latestDay = sent.map((x) => localDayKey(new Date(x.photo.takenAt))).sort().at(-1)
+    router.replace(boardHref(destination, { date: latestDay ?? localDayKey(new Date()) }))
 
     const names = groups.filter((g) => groupIds.includes(g.id)).map((g) => g.name)
     const where = names.length === 1 ? names[0] : `${names.length}곳`
@@ -474,7 +502,9 @@ export default function UploadScreen() {
                 >
                   <Ionicons name="close" size={20} color="#fff" />
                 </Pressable>
-                <Text className="text-xl font-bold text-white">오늘의 한 끼</Text>
+                <Text className="text-xl font-bold text-white">
+                  {`${(current && pastDayLabel(current.capturedAt)) ?? '오늘'}의 한 끼`}
+                </Text>
               </View>
             </View>
           </GestureDetector>
@@ -535,8 +565,9 @@ export default function UploadScreen() {
                   onTagChange={(tag) => updateCurrent({ tag })}
                   recentTags={recentTags}
                   time={current.time}
+                  dayLabel={pastDayLabel(current.capturedAt)}
                   originalTime={hhmmFromDate(current.capturedAt)}
-                  maxTime={hhmmFromDate(new Date())}
+                  maxTime={maxTimeForRecordedDay(current.capturedAt.toISOString(), new Date())}
                   onTimeChange={(next) =>
                     updateCurrent(next ? { time: next, timeValid: true } : { timeValid: false })
                   }

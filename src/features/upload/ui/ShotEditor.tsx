@@ -16,6 +16,7 @@ export function ShotEditor({
   onTagChange,
   recentTags,
   time,
+  dayLabel,
   originalTime,
   maxTime,
   onTimeChange,
@@ -35,9 +36,11 @@ export function ShotEditor({
   recentTags: string[]
   /** 먹은 시각 'HH:mm' — 마지막으로 유효했던 값 */
   time: string
+  /** 지난 사진이면 그날(「어제」·「11월 28일 (금)」). 오늘이면 null */
+  dayLabel: string | null
   /** 찍은 시각 'HH:mm' — 「초기화」가 되돌릴 값. 사진이 바뀌면 입력 칸도 새로 그린다. */
   originalTime: string
-  /** 지금 'HH:mm' — 이보다 늦게는 못 고른다 */
+  /** 이보다 늦게는 못 고른다 — 오늘이면 지금, 지난 날이면 23:59 */
   maxTime: string
   /** 유효하면 'HH:mm', 아직 쓸 수 없는 입력이면 null */
   onTimeChange: (hhmm: string | null) => void
@@ -56,11 +59,11 @@ export function ShotEditor({
     <View className="gap-3 px-4">
       <TimeField
         key={originalTime}
-        label="먹은 시각"
+        label={dayLabel ? `${dayLabel} 먹은 시각` : '먹은 시각'}
         value={time}
         original={originalTime}
         max={maxTime}
-        current={maxTime}
+        current={dayLabel ? null : maxTime}
         onChange={onTimeChange}
         disabled={sending}
         variant="onDark"

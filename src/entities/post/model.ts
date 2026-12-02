@@ -274,7 +274,10 @@ export type DayPost = {
 
 /**
  * 내 기록(전 그룹 통합) 중 특정 월에 기록이 있는 날짜 키 집합.
- * created_at만 조회(이미지 없음)해 캘린더 점 표시에 쓴다.
+ * recorded_at만 조회(이미지 없음)해 캘린더 점 표시에 쓴다.
+ *
+ * 하루는 먹은 날(recorded_at)로 나눈다(2026-12-02). 지난 사진을 찍은 날로 올릴 수 있게 되면서
+ * 올린 날(created_at)과 먹은 날이 달라질 수 있다. 그 전 기록은 둘이 언제나 같은 날이다.
  */
 export async function fetchMyRecordedDays(
   userId: string,
@@ -286,14 +289,14 @@ export async function fetchMyRecordedDays(
 
   const { data, error } = await supabase
     .from('posts')
-    .select('created_at')
+    .select('recorded_at')
     .eq('user_id', userId)
-    .gte('created_at', start.toISOString())
-    .lt('created_at', end.toISOString())
+    .gte('recorded_at', start.toISOString())
+    .lt('recorded_at', end.toISOString())
 
   if (error) throw error
-  const rows = (data ?? []) as { created_at: string }[]
-  return new Set(rows.map((r) => localDayKey(new Date(r.created_at))))
+  const rows = (data ?? []) as { recorded_at: string }[]
+  return new Set(rows.map((r) => localDayKey(new Date(r.recorded_at))))
 }
 
 /**
@@ -312,8 +315,8 @@ export async function fetchMyDayPosts(
     .from('posts')
     .select('id, image_url, caption, meal_tag, created_at, recorded_at, batch_id')
     .eq('user_id', userId)
-    .gte('created_at', start.toISOString())
-    .lt('created_at', end.toISOString())
+    .gte('recorded_at', start.toISOString())
+    .lt('recorded_at', end.toISOString())
     .order('recorded_at', { ascending: true })
 
   if (error) throw error
@@ -334,7 +337,7 @@ export async function fetchMyDayPosts(
 
 /**
  * 그룹에서 기록이 있는 날짜 키 집합을 조회한다(캘린더 점 표시용).
- * created_at만 조회(이미지·signed URL 없음)하고 로컬 날짜 키로 정규화한다.
+ * recorded_at만 조회(이미지·signed URL 없음)하고 로컬 날짜 키로 정규화한다 — 하루는 먹은 날.
  * 기본 최근 90일 — 캘린더 브라우징 범위를 커버.
  */
 export async function fetchGroupRecordedDays(
@@ -348,16 +351,20 @@ export async function fetchGroupRecordedDays(
 
   const { data, error } = await supabase
     .from('posts')
-    .select('created_at')
+    .select('recorded_at')
     .eq('group_id', groupId)
-    .gte('created_at', since.toISOString())
+    .gte('recorded_at', since.toISOString())
 
   if (error) throw error
-  const rows = (data ?? []) as { created_at: string }[]
-  return new Set(rows.map((r) => localDayKey(new Date(r.created_at))))
+  const rows = (data ?? []) as { recorded_at: string }[]
+  return new Set(rows.map((r) => localDayKey(new Date(r.recorded_at))))
 }
 
-/** 특정 그룹·날짜(offset)의 게시물을 조회하고 signed URL을 붙인다. */
+/**
+ * 특정 그룹·날짜(offset)의 게시물을 조회하고 signed URL을 붙인다.
+ * 하루는 먹은 날(recorded_at)로 나누고, 정렬은 올린 순서다 — 한 번에 올린 묶음(uploadBursts)이
+ * 올린 순서를 본다.
+ */
 export async function fetchBoardPosts(
   groupId: string,
   offset: number,
@@ -372,8 +379,8 @@ export async function fetchBoardPosts(
       reactions ( emoji, user_id )
     `)
     .eq('group_id', groupId)
-    .gte('created_at', start.toISOString())
-    .lt('created_at', end.toISOString())
+    .gte('recorded_at', start.toISOString())
+    .lt('recorded_at', end.toISOString())
     .order('created_at', { ascending: true })
 
   if (error) throw error

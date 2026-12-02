@@ -22,8 +22,8 @@ export type InboxItem = {
   actorId: string
   groupId: string
   createdAt: string
-  /** 누르면 갈 날 — 기록이 올라간 날(보드는 created_at으로 묶는다). 답장은 대화방으로 가서 없다 */
-  postCreatedAt: string | null
+  /** 누르면 갈 날 — 먹은 날(보드는 recorded_at으로 묶는다). 답장은 대화방으로 가서 없다 */
+  postRecordedAt: string | null
   mealTag: string | null
   emoji: string | null
   content: string | null
