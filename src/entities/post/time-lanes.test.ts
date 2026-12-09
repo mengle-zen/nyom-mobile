@@ -120,6 +120,17 @@ describe('uploadBursts', () => {
     expect(ids(r)).toEqual([['lunch'], ['dinner']])
   })
 
+  it('함께 올렸어도 먹은 시각이 앞 장과 30분 넘게 떨어지면 따로', () => {
+    const r = uploadBursts([
+      post('a', 0, 13, 32),
+      post('b', 1, 13, 48),
+      post('c', 2, 14, 18),
+      post('d', 3, 14, 49),
+      post('dinner', 4, 20, 59),
+    ])
+    expect(ids(r)).toEqual([['a', 'b', 'c'], ['d'], ['dinner']])
+  })
+
   it('기록이 없으면 빈 목록', () => {
     expect(uploadBursts([])).toEqual([])
   })

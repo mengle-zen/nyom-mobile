@@ -74,4 +74,14 @@ export const RELEASE_NOTES: { build: number; items: ReleaseNote[] }[] = [
       },
     ],
   },
+  {
+    build: 24,
+    items: [
+      {
+        icon: 'copy-outline',
+        title: '몰아 올린 사진도 제 시각에',
+        body: '한 번에 올려도 먹은 시각이 30분 넘게 떨어진 사진은 방 화면에서 각자 자리에 놓여요.',
+      },
+    ],
+  },
 ]
