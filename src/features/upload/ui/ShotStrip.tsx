@@ -18,7 +18,8 @@ export function ShotStrip({
   onAdd,
   disabled,
 }: {
-  thumbs: { key: string; uri: string; invalid: boolean }[]
+  /** uri가 null이면 아직 편집용 파일이 없다 — 원본은 그리지 않는다(PhotoCanvas `loading` 참고) */
+  thumbs: { key: string; uri: string | null; invalid: boolean }[]
   active: number
   onSelect: (index: number) => void
   onRemove: () => void
@@ -48,7 +49,11 @@ export function ShotStrip({
                 selected ? 'border-2 border-primary' : 'border border-white/25 opacity-70'
               }`}
             >
-              <Image source={{ uri: t.uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+              {t.uri ? (
+                <Image source={{ uri: t.uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+              ) : (
+                <View className="size-full bg-white/10" />
+              )}
             </Pressable>
             {t.invalid && (
               <View

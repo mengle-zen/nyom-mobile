@@ -1,5 +1,5 @@
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
+import { ActivityIndicator, Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
@@ -54,13 +54,20 @@ const PHOTO_SHADOW = {
  *
  * 모든 변환은 UI 스레드의 shared value로 처리한다(제스처 중 React 렌더 없음).
  * 위치는 캔버스 한 변에 대한 비율이라, 키보드로 캔버스가 줄어도 같은 그림이다.
+ *
+ * `loading`이면 사진을 그리지 않고 자리만 보인다(2026-12-11). 앨범 원본(12MP HEIC)을 그대로
+ * 넘기면 Core Animation이 메인 스레드에서 원본 해상도로 디코딩해, 여러 장이면 화면이 몇 초 멈췄다.
+ * 편집용으로 줄인 파일이 오면 그린다 — 그 전에는 옮기거나 돌릴 그림이 없으니 손도 막는다.
  */
 export function PhotoCanvas({
   shot,
+  loading = false,
   initialTransform = INITIAL_TRANSFORM,
   ref,
 }: {
   shot: Shot
+  /** 편집용 파일이 아직 없다 — 사진 자리에 로딩만 보인다 */
+  loading?: boolean
   /** 여러 장을 오갈 때 — 다른 장에 다녀와도 고치던 그대로 이어서 보여 준다(첫 렌더에만 쓴다) */
   initialTransform?: CanvasTransform
   ref?: Ref<PhotoCanvasHandle>
@@ -229,6 +236,7 @@ export function PhotoCanvas({
               accessibilityRole="image"
               accessibilityLabel="촬영한 사진"
               accessibilityHint="끌어서 옮기고, 두 손가락으로 확대하거나 돌릴 수 있어요. 두 번 탭하면 처음 위치로 돌아가요."
+              pointerEvents={loading ? 'none' : 'auto'}
               style={{ width: size, height: size, borderRadius: 16, overflow: 'hidden' }}
             >
               {/* 캡처 영역: 여기 담긴 것만 올라간다 */}
@@ -241,29 +249,37 @@ export function PhotoCanvas({
                   빈 곳 채움 — 같은 사진을 흐리게 깔아 틀 안이 비어 보이지 않게 한다.
                   로컬 file:// 이라 RN 기본 Image를 쓴다(CLAUDE.md: expo-image는 Expo Go에서 못 읽음).
                 */}
-                <Image
-                  source={{ uri: shot.uri }}
-                  blurRadius={FILL_BLUR}
-                  resizeMode="cover"
-                  style={StyleSheet.absoluteFill}
-                />
-                <View style={StyleSheet.absoluteFill} className="bg-black/25" />
+                {loading ? (
+                  <View style={StyleSheet.absoluteFill} className="items-center justify-center">
+                    <ActivityIndicator color="#fff" />
+                  </View>
+                ) : (
+                  <>
+                    <Image
+                      source={{ uri: shot.uri }}
+                      blurRadius={FILL_BLUR}
+                      resizeMode="cover"
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <View style={StyleSheet.absoluteFill} className="bg-black/25" />
 
-                <Animated.View
-                  style={[
-                    {
-                      position: 'absolute',
-                      left: (size - base.width) / 2,
-                      top: (size - base.height) / 2,
-                      width: base.width,
-                      height: base.height,
-                      ...PHOTO_SHADOW,
-                    },
-                    photoStyle,
-                  ]}
-                >
-                  <Image source={{ uri: shot.uri }} resizeMode="cover" style={StyleSheet.absoluteFill} />
-                </Animated.View>
+                    <Animated.View
+                      style={[
+                        {
+                          position: 'absolute',
+                          left: (size - base.width) / 2,
+                          top: (size - base.height) / 2,
+                          width: base.width,
+                          height: base.height,
+                          ...PHOTO_SHADOW,
+                        },
+                        photoStyle,
+                      ]}
+                    >
+                      <Image source={{ uri: shot.uri }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+                    </Animated.View>
+                  </>
+                )}
               </View>
 
               {/* 가운데 가이드 — 캡처 영역 밖이라 결과물에 찍히지 않는다 */}
@@ -282,6 +298,7 @@ export function PhotoCanvas({
             accessibilityRole="button"
             accessibilityLabel="사진 90도 돌리기"
             onPress={turn}
+            disabled={loading}
             hitSlop={6}
             className="absolute bottom-2.5 left-2.5 size-10 items-center justify-center rounded-full bg-black/60 active:opacity-70"
           >

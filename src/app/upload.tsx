@@ -456,7 +456,7 @@ export default function UploadScreen() {
         배경 — 같은 사진을 흐리게 깐다. 사진 자체는 가운데 캔버스가 보여주고,
         배경은 분위기만 이어 준다(스토리 편집 화면처럼).
       */}
-      {shot ? (
+      {shot && current?.prepared ? (
         <Image
           source={{ uri: shot.uri }}
           resizeMode="cover"
@@ -519,6 +519,7 @@ export default function UploadScreen() {
                 key={current?.key}
                 ref={canvasRef}
                 shot={shot}
+                loading={!current?.prepared}
                 initialTransform={current?.transform}
               />
             ) : fallback?.stage === 'blocked' ? (
@@ -551,7 +552,12 @@ export default function UploadScreen() {
             {current ? (
               <>
                 <ShotStrip
-                  thumbs={drafts.map((d) => ({ key: d.key, uri: d.shot.uri, invalid: !d.timeValid }))}
+                  thumbs={drafts.map((d) => ({
+                    key: d.key,
+                    // 줄이기 전 원본은 그리지 않는다 — 메인 스레드에서 원본 해상도로 디코딩된다
+                    uri: d.prepared ? d.shot.uri : null,
+                    invalid: !d.timeValid,
+                  }))}
                   active={active}
                   onSelect={(i) => void selectPhoto(i)}
                   onRemove={removeCurrent}
